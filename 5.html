@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google | Quiz AI - Leader Nguyễn Quý Nghĩa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        // --- CẤU HÌNH FIREBASE CỦA BẠN ---
+         const firebaseConfig = {
+    apiKey: "AIzaSyDMLfB7dqdOXa2FMR-QPudKRkNk1SvjBY0",
+    authDomain: "app-7a2-cua-toi.firebaseapp.com",
+    projectId: "app-7a2-cua-toi",
+    storageBucket: "app-7a2-cua-toi.firebasestorage.app",
+    messagingSenderId: "454901807680",
+    appId: "1:454901807680:web:486b04287d1f4c4e2cbda5",
+    measurementId: "G-N6EL6P7GBH"
+  };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const provider = new GoogleAuthProvider();
+
+        window.auth = auth;
+        window.db = db;
+        window.provider = provider;
+        window.signInWithPopup = signInWithPopup;
+        window.signOut = signOut;
+        window.doc = doc;
+        window.setDoc = setDoc;
+        window.getDoc = getDoc;
+    </script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&display=swap');
+        :root { --g-blue: #4285F4; --g-red: #EA4335; --g-yellow: #FBBC05; --g-green: #34A853; }
+        body { background: #05070a; color: white; font-family: 'Google Sans', sans-serif; overflow-x: hidden; transition: filter 0.3s ease; }
+        
+        #brightnessOverlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: black;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0;
+        }
+
+        .bg-animate {
+            background: radial-gradient(circle at 50% 50%, #0f172a 0%, #000000 100%);
+            min-height: 100vh;
+            position: relative;
+        }
+
+        .floating-bg-icon {
+            position: absolute;
+            opacity: 0.15;
+            pointer-events: none;
+            animation: floatAround 20s linear infinite;
+        }
+        @keyframes floatAround {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            50% { transform: translate(60px, -80px) rotate(180deg); }
+            100% { transform: translate(0, 0) rotate(360deg); }
+        }
+
+        .google-header {
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(15px);
+        }
+
+        .glow-card {
+            background: rgba(255, 255, 255, 0.04);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 0 50px rgba(66, 133, 244, 0.15);
+        }
+
+        .btn-answer {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-answer:hover:not(:disabled) {
+            transform: translateY(-2px);
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--g-blue);
+        }
+
+        .footer-signature {
+            background: linear-gradient(90deg, #4285F4, #EA4335, #FBBC05, #34A853);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+        }
+
+        .shake { animation: shake 0.4s ease-in-out; }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+
+        .progress-container {
+            width: 100%;
+            height: 6px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        #progressBar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--g-blue), var(--g-green));
+            transition: width 0.5s ease;
+        }
+
+        #playArea {
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        #playAreaContent {
+            min-height: 100%;
+            padding-top: 50px;
+            padding-bottom: 50px;
+        }
+
+        #certificateTemplate {
+            position: absolute;
+            left: -9999px;
+            top: -9999px;
+            width: 800px;
+            height: 600px;
+            background: white;
+            color: black;
+            padding: 40px;
+            box-sizing: border-box;
+            border: 20px solid transparent;
+            border-image: linear-gradient(45deg, #4285F4, #EA4335, #FBBC05, #34A853) 20;
+        }
+
+        /* Loading Overlay */
+        #loadingOverlay {
+            position: fixed;
+            inset: 0;
+            background: black;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            transition: opacity 0.5s;
+        }
+    </style>
+</head>
+<body class="bg-animate">
+    <div id="loadingOverlay">
+        <div class="flex flex-col items-center gap-4">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/2/2f/Google_2015_logo.svg" width="120" class="animate-pulse">
+            <p class="text-blue-400 font-bold tracking-widest animate-bounce">ĐANG KẾT NỐI...</p>
+        </div>
+    </div>
+
+    <div id="brightnessOverlay"></div>
+
+    <div id="certificateTemplate">
+        <div style="border: 2px solid #eee; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; position: relative;">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/2/2f/Google_2015_logo.svg" width="150" style="margin-bottom: 20px;">
+            <h1 style="font-size: 42px; font-weight: 800; color: #444; margin-bottom: 10px;">CHỨNG NHẬN HOÀN THÀNH</h1>
+            <p style="font-size: 18px; color: #666; margin-bottom: 30px;">Hệ thống Quiz AI v2.1 vinh danh:</p>
+            <h2 id="certUser" style="font-size: 48px; color: #4285F4; font-family: 'Times New Roman', serif; margin-bottom: 20px;">Nguyễn Văn A</h2>
+            <p style="font-size: 18px; width: 80%; line-height: 1.6; color: #555;">Đã xuất sắc vượt qua tất cả các thử thách và đạt điểm tối đa trong bộ câu hỏi trí tuệ nhân tạo.</p>
+            
+            <div style="margin-top: 50px; display: flex; justify-content: space-around; width: 100%;">
+                <div style="text-align: center;">
+                    <div style="border-bottom: 2px solid #34A853; width: 200px; margin-bottom: 10px;"></div>
+                    <p style="font-weight: bold; color: #34A853;">Leader Nguyễn Quý Nghĩa</p>
+                    <p style="font-size: 12px; color: #999;">Người sáng lập & Điều hành</p>
+                </div>
+                <div style="text-align: center;">
+                    <p style="font-size: 40px; font-family: 'Dancing Script', cursive; color: #EA4335;">Verified</p>
+                    <p style="font-size: 12px; color: #999;">Google | Quiz AI Edition</p>
+                </div>
+            </div>
+            <div style="position: absolute; bottom: 10px; right: 10px; font-size: 10px; color: #ddd;" id="certDate"></div>
+        </div>
+    </div>
+
+    <audio id="sndCorrect" src="https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3"></audio>
+    <audio id="sndWrong" src="https://assets.mixkit.co/active_storage/sfx/951/951-preview.mp3"></audio>
+
+    <div id="aiIconsContainer" class="fixed inset-0 pointer-events-none z-0"></div>
+
+    <header class="google-header sticky top-0 z-50 p-4">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/2/2f/Google_2015_logo.svg" width="90" alt="Google">
+                <span class="text-2xl font-light text-gray-500">|</span>
+                <span class="text-xl font-bold tracking-tight text-white">Quiz AI <span class="text-blue-400 text-sm ml-2">v2.1</span></span>
+            </div>
+            
+            <div class="flex items-center gap-6">
+                <div class="hidden md:flex items-center gap-3 bg-white/5 px-4 py-2 rounded-full border border-white/10">
+                    <i class="fa-solid fa-sun text-yellow-500 text-xs"></i>
+                    <input type="range" id="brightnessSlider" min="0" max="80" value="0" oninput="changeBrightness(this.value)" class="w-20 h-1 bg-gray-700 rounded-lg appearance-none cursor-pointer">
+                    <i class="fa-solid fa-moon text-blue-400 text-xs"></i>
+                </div>
+
+                <div id="authContainer">
+                    <button id="btnLogin" onclick="handleLogin()" class="bg-white text-black px-4 py-2 rounded-full font-bold flex items-center gap-2 hover:bg-blue-500 hover:text-white transition">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" width="18"> ĐĂNG NHẬP
+                    </button>
+                    <div id="userProfile" class="hidden flex items-center gap-3">
+                        <div class="text-right hidden sm:block">
+                            <p id="userName" class="text-sm font-bold text-white"></p>
+                            <button onclick="handleLogout()" class="text-[10px] text-red-400 font-bold uppercase tracking-widest hover:text-white">Đăng xuất</button>
+                        </div>
+                        <img id="userAvatar" src="" class="w-10 h-10 rounded-full border-2 border-blue-500">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div id="setupView" class="relative z-10 max-w-6xl mx-auto p-6 py-10">
+        <div class="text-center mb-12">
+            <h2 class="text-4xl font-black mb-2 uppercase italic tracking-tighter">Hệ Thống <span class="text-blue-500">Quản Lý</span> Trắc Nghiệm</h2>
+            <p class="text-gray-500 font-bold uppercase tracking-widest text-[10px]">Cloud Data & Personalized Library</p>
+        </div>
+
+        <div class="mb-8 flex flex-wrap gap-4 items-center justify-center">
+            <div class="bg-white/5 p-2 rounded-2xl border border-white/10 flex items-center gap-4">
+                <span class="ml-4 text-sm font-bold text-gray-400">BỘ ĐANG CHỌN:</span>
+                <select id="setSelector" onchange="switchSet()" class="bg-gray-900 text-blue-400 font-bold p-2 px-4 rounded-xl outline-none border border-blue-500/30"></select>
+                <button onclick="createNewSet()" class="bg-blue-600/20 text-blue-400 p-2 px-4 rounded-xl hover:bg-blue-600 hover:text-white transition text-sm font-bold">
+                    <i class="fa-solid fa-plus mr-2"></i>TẠO MỚI
+                </button>
+                <button onclick="deleteCurrentSet()" class="text-red-500 p-2 hover:bg-red-500/10 rounded-xl transition">
+                    <i class="fa-solid fa-trash-can"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div class="glow-card p-8 rounded-[32px] space-y-6">
+                <div class="flex items-center gap-3 text-blue-400">
+                    <i class="fa-solid fa-pen-to-square text-2xl"></i>
+                    <h2 class="text-xl font-bold uppercase">Thiết kế câu hỏi</h2>
+                </div>
+                
+                <div class="space-y-4">
+                    <textarea id="manualQ" placeholder="Nội dung câu hỏi..." class="w-full bg-white/5 p-4 rounded-xl border border-white/10 outline-none focus:border-blue-500 transition h-24"></textarea>
+                    <div class="flex items-center gap-4 bg-white/5 p-3 rounded-xl border border-dashed border-white/20">
+                        <input type="file" id="imgInput" accept="image/*" class="hidden" onchange="previewImg(this)">
+                        <button onclick="document.getElementById('imgInput').click()" class="bg-gray-700 p-2 px-4 rounded-lg text-xs font-bold hover:bg-gray-600">
+                            <i class="fa-solid fa-image mr-2"></i>THÊM ẢNH MINH HỌA
+                        </button>
+                        <div id="imgPreview" class="hidden relative">
+                            <img src="" class="h-12 w-12 object-cover rounded-md border border-blue-500">
+                            <button onclick="clearImg()" class="absolute -top-2 -right-2 bg-red-500 text-[8px] w-4 h-4 rounded-full">X</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="text" id="opt0" placeholder="Đáp án A" class="bg-white/5 p-3 rounded-xl border border-white/10 text-sm focus:border-blue-500 outline-none">
+                        <input type="text" id="opt1" placeholder="Đáp án B" class="bg-white/5 p-3 rounded-xl border border-white/10 text-sm focus:border-blue-500 outline-none">
+                        <input type="text" id="opt2" placeholder="Đáp án C" class="bg-white/5 p-3 rounded-xl border border-white/10 text-sm focus:border-blue-500 outline-none">
+                        <input type="text" id="opt3" placeholder="Đáp án D" class="bg-white/5 p-3 rounded-xl border border-white/10 text-sm focus:border-blue-500 outline-none">
+                    </div>
+                    <select id="manualCorrect" class="w-full bg-gray-900 p-3 rounded-xl border border-white/10 text-blue-400 font-bold">
+                        <option value="">-- CHỌN ĐÁP ÁN ĐÚNG --</option>
+                        <option value="0">Đáp án A</option>
+                        <option value="1">Đáp án B</option>
+                        <option value="2">Đáp án C</option>
+                        <option value="3">Đáp án D</option>
+                    </select>
+                    <input type="text" id="manualExp" placeholder="Giải thích ngắn gọn (nếu có)..." class="w-full bg-white/5 p-3 rounded-xl border border-white/10 outline-none focus:border-blue-500 text-sm">
+                    <button onclick="addManual()" class="w-full bg-blue-600 py-4 rounded-xl font-bold hover:bg-blue-700 transition shadow-lg flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-plus-circle"></i> THÊM VÀO BỘ CÂU HỎI
+                    </button>
+                </div>
+            </div>
+
+            <div class="glow-card p-8 rounded-[32px] flex flex-col">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 id="libraryTitle" class="text-2xl font-bold uppercase italic">Thư viện cá nhân</h2>
+                    <span id="qCount" class="bg-blue-600 px-5 py-1 rounded-full font-bold text-sm">0</span>
+                </div>
+                <div id="qList" class="flex-1 overflow-y-auto space-y-3 mb-8 max-h-[500px] pr-2 custom-scrollbar text-sm italic text-gray-500">
+                    Đang tải dữ liệu đám mây...
+                </div>
+                <button onclick="startPlay()" class="w-full bg-white text-black py-6 rounded-3xl font-black text-2xl hover:bg-blue-400 transition hover:text-white shadow-[0_10px_30px_rgba(255,255,255,0.1)]">BẮT ĐẦU TRẢI NGHIỆM</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="playArea" class="hidden fixed inset-0 z-[60] bg-black/60 backdrop-blur-xl">
+        <div id="playAreaContent" class="w-full max-w-4xl mx-auto flex flex-col items-center p-6">
+            <div class="w-full mb-4">
+                <div class="flex justify-between text-[10px] font-bold text-blue-400 uppercase mb-1 tracking-widest">
+                    <span>Tiến độ hoàn thành</span>
+                    <span id="pPercent">0%</span>
+                </div>
+                <div class="progress-container">
+                    <div id="progressBar"></div>
+                </div>
+            </div>
+            <div class="w-full flex justify-between mb-8 items-center font-bold">
+                <div class="bg-blue-500 px-6 py-2 rounded-full text-white shadow-lg">CÂU: <span id="pProgress">1/1</span></div>
+                <div class="bg-yellow-500 px-6 py-2 rounded-full text-black shadow-lg">ĐIỂM: <span id="pScore">0</span></div>
+            </div>
+            <div id="qCard" class="w-full glow-card p-8 md:p-12 rounded-[40px] text-center mb-10 border-b-8 border-blue-600 transition-all flex flex-col items-center gap-6">
+                <img id="pImg" src="" class="hidden max-h-60 rounded-2xl shadow-2xl border border-white/10 mb-4">
+                <h2 id="pQuestion" class="text-2xl md:text-3xl font-bold leading-tight">...</h2>
+            </div>
+            <div id="pOptions" class="w-full grid grid-cols-1 md:grid-cols-2 gap-4 mb-8"></div>
+            <div id="pExplainBox" class="w-full hidden bg-black/60 border-2 border-blue-500/50 p-8 rounded-3xl shadow-2xl animate-fade-in">
+                <h4 class="text-blue-400 font-bold mb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-lightbulb"></i> GIẢI THÍCH:
+                </h4>
+                <p id="pExplainText" class="text-gray-200 italic text-lg"></p>
+                <button onclick="nextQ()" class="w-full mt-6 bg-white text-black py-4 rounded-xl font-black text-xl hover:bg-blue-500 hover:text-white transition">TIẾP TỤC <i class="fa-solid fa-arrow-right ml-2"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <div id="resultArea" class="hidden fixed inset-0 z-[70] bg-black flex flex-col items-center justify-center p-6 text-center">
+        <i class="fa-solid fa-trophy text-9xl text-yellow-500 mb-8 animate-bounce"></i>
+        <h1 class="text-7xl font-black mb-4 tracking-tighter uppercase">Hoàn thành!</h1>
+        <p class="text-2xl text-gray-400 mb-6 italic">Tổng điểm của Leader: <span id="finalScore" class="text-blue-500 font-bold text-5xl">0</span></p>
+        
+        <button id="btnDownloadCert" onclick="generatePDF()" class="hidden mb-4 bg-gradient-to-r from-blue-600 to-green-600 text-white px-16 py-5 rounded-full font-black text-2xl hover:scale-105 transition shadow-[0_0_30px_rgba(66,133,244,0.4)]">
+            <i class="fa-solid fa-file-pdf mr-3"></i>TẢI CHỨNG CHỈ GOOGLE
+        </button>
+
+        <button onclick="location.reload()" class="bg-white text-black px-16 py-5 rounded-full font-black text-2xl hover:bg-red-500 hover:text-white transition">VỀ TRANG CHỦ</button>
+    </div>
+
+    <footer class="relative z-10 text-center py-12 mt-10 border-t border-white/5 bg-black/60">
+        <p class="text-lg">Sáng tạo bởi: <span class="footer-signature text-3xl ml-2">Leader Nguyễn Quý Nghĩa</span></p>
+        <div class="flex justify-center gap-8 mt-6">
+            <a href="tel:0364975058" class="text-gray-400 hover:text-blue-400 transition"><i class="fa-solid fa-phone mr-1"></i> 0364975058</a>
+            <a href="https://zalo.me/0364975058" class="text-gray-400 hover:text-blue-400 transition"><i class="fa-solid fa-comment-dots mr-1"></i> Zalo</a>
+        </div>
+    </footer>
+
+    <script>
+        let allSets = { 'default': [] };
+        let currentSetName = 'default';
+        let questions = [];
+        let cur = 0, score = 0, currentImgBase64 = "";
+        let currentUser = null;
+
+        // --- AUTH LOGIC ---
+        async function handleLogin() {
+            try {
+                const result = await window.signInWithPopup(window.auth, window.provider);
+                // Dữ liệu sẽ tự động đồng bộ qua onAuthStateChanged
+            } catch (error) {
+                console.error("Lỗi đăng nhập:", error);
+                alert("Không thể đăng nhập bằng Google!");
+            }
+        }
+
+        function handleLogout() {
+            window.signOut(window.auth).then(() => {
+                location.reload();
+            });
+        }
+
+        // Theo dõi trạng thái đăng nhập
+        setTimeout(() => {
+            window.auth.onAuthStateChanged(async (user) => {
+                const loading = document.getElementById('loadingOverlay');
+                currentUser = user;
+
+                if (user) {
+                    document.getElementById('btnLogin').classList.add('hidden');
+                    document.getElementById('userProfile').classList.remove('hidden');
+                    document.getElementById('userName').innerText = user.displayName;
+                    document.getElementById('userAvatar').src = user.photoURL;
+                    
+                    // Tải dữ liệu từ Firestore
+                    await loadCloudData(user.uid);
+                } else {
+                    document.getElementById('btnLogin').classList.remove('hidden');
+                    document.getElementById('userProfile').classList.add('hidden');
+                    // Nếu không đăng nhập, dùng localStorage cũ
+                    allSets = JSON.parse(localStorage.getItem('quizSets')) || { 'default': [] };
+                }
+                
+                init();
+                loading.style.opacity = '0';
+                setTimeout(() => loading.style.display = 'none', 500);
+            });
+        }, 1000);
+
+        async function loadCloudData(uid) {
+            const docRef = window.doc(window.db, "users", uid);
+            const docSnap = await window.getDoc(docRef);
+            if (docSnap.exists()) {
+                allSets = docSnap.data().quizSets || { 'default': [] };
+            } else {
+                allSets = { 'default': [] };
+            }
+        }
+
+        async function syncToCloud() {
+            if (currentUser) {
+                const docRef = window.doc(window.db, "users", currentUser.uid);
+                await window.setDoc(docRef, { quizSets: allSets }, { merge: true });
+            } else {
+                localStorage.setItem('quizSets', JSON.stringify(allSets));
+            }
+        }
+
+        // --- HÀM TTS ---
+        function speak(text) {
+            window.speechSynthesis.cancel();
+            const msg = new SpeechSynthesisUtterance(text);
+            msg.lang = 'vi-VN';
+            msg.rate = 1.1;
+            msg.pitch = 1;
+            window.speechSynthesis.speak(msg);
+        }
+
+        function changeBrightness(val) {
+            document.getElementById('brightnessOverlay').style.opacity = val / 100;
+            localStorage.setItem('quizBrightness', val);
+        }
+
+        function init() {
+            currentSetName = localStorage.getItem('currentSetName') || 'default';
+            if(!allSets[currentSetName]) currentSetName = 'default';
+            questions = allSets[currentSetName];
+            renderSetSelector();
+            updateDashboard();
+            initFloatingIcons();
+            const savedBright = localStorage.getItem('quizBrightness') || 0;
+            document.getElementById('brightnessSlider').value = savedBright;
+            changeBrightness(savedBright);
+        }
+
+        async function generatePDF() {
+            const userName = prompt("Nhập họ tên của bạn để in lên chứng chỉ:", currentUser ? currentUser.displayName : "Nguyễn Quý Nghĩa");
+            if (!userName) return;
+
+            const { jsPDF } = window.jspdf;
+            const certElement = document.getElementById('certificateTemplate');
+            document.getElementById('certUser').innerText = userName;
+            document.getElementById('certDate').innerText = "Ngày cấp: " + new Date().toLocaleDateString('vi-VN');
+
+            const btn = document.getElementById('btnDownloadCert');
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-3"></i> ĐANG KHỞI TẠO...';
+
+            try {
+                const canvas = await html2canvas(certElement, { scale: 2 });
+                const imgData = canvas.toDataURL('image/png');
+                const pdf = new jsPDF('l', 'px', [800, 600]);
+                pdf.addImage(imgData, 'PNG', 0, 0, 800, 600);
+                pdf.save(`Chung-Chi-Google-QuizAI-${userName}.pdf`);
+                btn.innerHTML = '<i class="fa-solid fa-check mr-3"></i> ĐÃ TẢI XUỐNG!';
+            } catch (err) {
+                alert("Lỗi khi tạo PDF: " + err);
+            }
+        }
+
+        function renderSetSelector() {
+            const selector = document.getElementById('setSelector');
+            selector.innerHTML = '';
+            Object.keys(allSets).forEach(setName => {
+                const opt = document.createElement('option');
+                opt.value = setName;
+                opt.innerText = setName === 'default' ? 'Bộ mặc định' : setName;
+                opt.selected = (setName === currentSetName);
+                selector.appendChild(opt);
+            });
+        }
+
+        function createNewSet() {
+            const name = prompt("Nhập tên bộ câu hỏi mới:");
+            if (name && !allSets[name]) {
+                allSets[name] = []; 
+                currentSetName = name;
+                syncToCloud();
+                renderSetSelector();
+                switchSet();
+            }
+        }
+
+        function switchSet() {
+            currentSetName = document.getElementById('setSelector').value;
+            questions = allSets[currentSetName]; 
+            localStorage.setItem('currentSetName', currentSetName);
+            document.getElementById('libraryTitle').innerText = currentSetName === 'default' ? "Thư viện mặc định" : `Thư viện: ${currentSetName}`;
+            updateDashboard(); 
+        }
+
+        function deleteCurrentSet() {
+            if (currentSetName === 'default') return alert("Không thể xóa bộ mặc định!");
+            if (confirm(`Xóa toàn bộ "${currentSetName}" khỏi tài khoản của bạn?`)) {
+                delete allSets[currentSetName];
+                currentSetName = 'default';
+                syncToCloud();
+                renderSetSelector();
+                switchSet();
+            }
+        }
+
+        function updateDashboard() {
+            document.getElementById('qCount').innerText = questions.length;
+            const list = document.getElementById('qList');
+            if(questions.length === 0) {
+                list.innerHTML = `<div class="py-10 text-center opacity-50">Bộ "${currentSetName}" chưa có câu hỏi nào...</div>`;
+                return;
+            }
+            list.innerHTML = questions.map((q, i) => `
+                <div class="bg-white/5 p-4 rounded-xl border border-white/5 flex justify-between items-center group animate-fade-in">
+                    <div class="flex items-center gap-3">
+                        <span class="text-blue-400 font-bold">${i+1}.</span>
+                        <span class="truncate max-w-[200px] text-white not-italic font-medium">${q.question}</span>
+                        ${q.image ? '<i class="fa-solid fa-image text-xs text-blue-500"></i>' : ''}
+                    </div>
+                    <button onclick="deleteQ(${i})" class="opacity-0 group-hover:opacity-100 text-red-400 hover:text-red-600 transition p-2">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function addManual() {
+            const qText = document.getElementById('manualQ').value;
+            const opts = [0,1,2,3].map(i => document.getElementById('opt'+i).value);
+            const ans = parseInt(document.getElementById('manualCorrect').value);
+            const exp = document.getElementById('manualExp').value;
+            if(!qText || isNaN(ans) || opts.some(o => !o)) return alert("Vui lòng điền đủ câu hỏi!");
+            
+            questions.push({
+                question: qText,
+                options: opts,
+                answer: ans,
+                explanation: exp || "Chính xác!",
+                image: currentImgBase64
+            });
+            syncToCloud();
+            updateDashboard();
+            resetForm();
+        }
+
+        function deleteQ(index) {
+            questions.splice(index, 1);
+            syncToCloud();
+            updateDashboard();
+        }
+
+        function previewImg(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    currentImgBase64 = e.target.result;
+                    document.getElementById('imgPreview').classList.remove('hidden');
+                    document.getElementById('imgPreview').querySelector('img').src = currentImgBase64;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function clearImg() {
+            currentImgBase64 = "";
+            document.getElementById('imgInput').value = "";
+            document.getElementById('imgPreview').classList.add('hidden');
+        }
+
+        function resetForm() {
+            document.getElementById('manualQ').value = "";
+            [0,1,2,3].forEach(i => document.getElementById('opt'+i).value = "");
+            document.getElementById('manualCorrect').value = "";
+            document.getElementById('manualExp').value = "";
+            clearImg();
+        }
+
+        function startPlay() {
+            if(questions.length === 0) return alert("Bộ câu hỏi này đang trống!");
+            document.getElementById('setupView').classList.add('hidden');
+            document.getElementById('playArea').classList.remove('hidden');
+            cur = 0; score = 0;
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = questions[cur];
+            const percent = Math.round((cur / questions.length) * 100);
+            document.getElementById('progressBar').style.width = percent + '%';
+            document.getElementById('pPercent').innerText = percent + '%';
+            document.getElementById('pProgress').innerText = `${cur+1}/${questions.length}`;
+            document.getElementById('pScore').innerText = score;
+            document.getElementById('pQuestion').innerText = q.question;
+            const pImg = document.getElementById('pImg');
+            if(q.image) { pImg.src = q.image; pImg.classList.remove('hidden'); } 
+            else { pImg.classList.add('hidden'); }
+            document.getElementById('pExplainBox').classList.add('hidden');
+            document.getElementById('qCard').className = "w-full glow-card p-8 md:p-12 rounded-[40px] text-center mb-10 border-b-8 border-blue-600 transition-all flex flex-col items-center gap-6";
+            const container = document.getElementById('pOptions');
+            container.innerHTML = "";
+            q.options.forEach((txt, i) => {
+                const btn = document.createElement('button');
+                btn.className = "btn-answer p-6 rounded-2xl text-left text-xl font-bold flex items-center gap-4";
+                btn.innerHTML = `<span class="bg-blue-500/20 w-10 h-10 flex items-center justify-center rounded-lg text-blue-400">${String.fromCharCode(65+i)}</span> ${txt}`;
+                btn.onclick = () => check(i, btn);
+                container.appendChild(btn);
+            });
+            const speechText = `Câu hỏi số ${cur + 1}: ${q.question}.`;
+            speak(speechText);
+        }
+
+        function check(idx, btn) {
+            window.speechSynthesis.cancel();
+            const q = questions[cur];
+            const allBtns = document.querySelectorAll('#pOptions button');
+            allBtns.forEach(b => b.disabled = true);
+            if(idx === q.answer) {
+                document.getElementById('sndCorrect').play();
+                btn.classList.add('bg-green-500', 'text-white');
+                document.getElementById('qCard').classList.replace('border-blue-600', 'border-green-500');
+                score += 1000;
+                confetti({ particleCount: 100, spread: 50, origin: { y: 0.7 } });
+            } else {
+                document.getElementById('sndWrong').play();
+                btn.classList.add('bg-red-500', 'text-white');
+                document.getElementById('qCard').classList.replace('border-blue-600', 'border-red-500');
+                document.getElementById('qCard').classList.add('shake');
+                allBtns[q.answer].classList.add('bg-green-500/40', 'border-green-500', 'border-2');
+            }
+            document.getElementById('pScore').innerText = score;
+            document.getElementById('pExplainText').innerText = q.explanation;
+            setTimeout(() => {
+                document.getElementById('pExplainBox').classList.remove('hidden');
+                document.getElementById('playArea').scrollTo({ top: 500, behavior: 'smooth' });
+            }, 400);
+        }
+
+        function nextQ() {
+            cur++;
+            if(cur < questions.length) renderQuestion();
+            else showResult();
+        }
+
+        function showResult() {
+            window.speechSynthesis.cancel();
+            document.getElementById('progressBar').style.width = '100%';
+            document.getElementById('pPercent').innerText = '100%';
+            const maxPossibleScore = questions.length * 1000;
+            if (score === maxPossibleScore && score > 0) {
+                document.getElementById('btnDownloadCert').classList.remove('hidden');
+            }
+            setTimeout(() => {
+                document.getElementById('playArea').classList.add('hidden');
+                document.getElementById('resultArea').classList.remove('hidden');
+                document.getElementById('finalScore').innerText = score;
+                confetti({ particleCount: 400, spread: 120, origin: { y: 0.5 } });
+            }, 500);
+        }
+
+        function initFloatingIcons() {
+            const container = document.getElementById('aiIconsContainer');
+            const icons = ['https://upload.wikimedia.org/wikipedia/commons/2/2f/Google_2015_logo.svg', 'https://upload.wikimedia.org/wikipedia/commons/8/8a/Google_Gemini_logo.svg', 'https://upload.wikimedia.org/wikipedia/commons/0/04/ChatGPT_logo.svg'];
+            for(let i=0; i<15; i++) {
+                const img = document.createElement('img');
+                img.src = icons[i % icons.length];
+                img.className = 'floating-bg-icon';
+                img.style.width = (Math.random() * 30 + 20) + 'px';
+                img.style.left = Math.random() * 95 + 'vw';
+                img.style.top = Math.random() * 95 + 'vh';
+                container.appendChild(img);
+            }
+        }
+    </script>
+</body>
+</html>
